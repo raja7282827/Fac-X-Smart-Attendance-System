@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Verification Gate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1f4037, #99f2c8);
+            font-family: 'Poppins', sans-serif;
+            color: white;
+        }
+
+        .card {
+            width: 500px;
+            padding: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #ff4b2b;
+            border: none;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+            color: white;
+        }
+
+        button:hover {
+            background: #ff416c;
+        }
+
+        video {
+            width: 100%;
+            border-radius: 12px;
+            transform: scaleX(-1);
+            background: #000;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        #msg {
+            margin-top: 15px;
+            font-weight: bold;
+            color: #ffeb3b;
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h2>🔐 Admin Authorization Required</h2>
+        <p style="font-size:13px; opacity:0.8;">Action: Register New Student.</p>
+
+        <div id="msg"></div>
+
+        <div id="step-1">
+            <button onclick="sendOTP()">1. Send OTP to Admin Email</button>
+            <br>
+            <input type="text" id="otp" placeholder="Enter 6-digit OTP" style="display:none;">
+            <button id="cameraBtn" onclick="startCamera()" style="display:none;">2. Turn On Camera for Face
+                Match</button>
+            <br><br>
+            <a href="/" style="color:#ffd369;font-size:14px;">⬅ Cancel</a>
+        </div>
+
+        <video id="videoElement" autoplay playsinline></video>
+        <canvas id="canvasElement" style="display:none;" width="640" height="480"></canvas>
+        <button id="verifyBtn" onclick="verifyAdmin()" style="display:none; background: #38ef7d; color:black;">Verify
+            OTP & Face!</button>
+    </div>
+
+    <script>
+        const video = document.getElementById('videoElement');
+        const canvas = document.getElementById('canvasElement');
+        const ctx = canvas.getContext('2d');
+        const msg = document.getElementById('msg');
+        let streamState = null;
+
+        async function sendOTP() {
+            msg.innerText = "Sending OTP...";
+            msg.style.color = "#ffeb3b";
+            const req = await fetch('/pre_register_student', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ action: 'send_otp' })
+            });
+            const res = await req.json();
+            if (res.status === 'success') {
+                msg.innerText = "✅ OTP sent to " + (res.masked_email || "Admin Email");
+                msg.style.color = "#38ef7d";
+                document.getElementById('otp').style.display = "block";
+                document.getElementById('cameraBtn').style.display = "block";
+            } else if (res.status === 'smtp_error') {
+                // SMTP failed but OTP still stored — show error + allow continuing (console OTP)
+                msg.innerHTML = "⚠️ " + res.message + "<br><small style='color:#ffa;'>OTP was printed to server console for local testing.</small>";
+                msg.style.color = "#ff9090";
+                document.getElementById('otp').style.display = "block";
+                document.getElementById('cameraBtn').style.display = "block";
+            } else {
+                msg.innerText = "❌ " + (res.message || "Unknown error");
+                msg.style.color = "#ff4b2b";
+            }
+        }
+
+        async function startCamera() {
+            try {
+                streamState = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = streamState;
+                video.style.display = "block";
+                document.getElementById('verifyBtn').style.display = "block";
+                document.getElementById('cameraBtn').style.display = "none";
+            } catch (err) {
+                alert("Camera error: " + err);
+            }
+        }
+
+        async function verifyAdmin() {
+            msg.innerText = "Authenticating...";
+            const otp = document.getElementById('otp').value.trim();
+            if (!otp) { msg.innerText = "Enter OTP first!"; return; }
+
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            let dataURL = canvas.toDataURL('image/jpeg', 0.9);
+
+            const req = await fetch('/api/verify_admin_action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ otp: otp, image: dataURL })
+            });
+            const res = await req.json();
+
+            if (res.status === 'success') {
+                msg.innerText = "Access Granted!";
+                msg.style.color = "#38ef7d";
+                if (streamState) streamState.getTracks().forEach(track => track.stop());
+                setTimeout(() => window.location.href = res.redirect, 1000);
+            } else {
+                msg.innerText = "Access Denied: " + res.message;
+                msg.style.color = "#ff4b2b";
+            }
+        }
+    </script>
+</body>
+
+</html>

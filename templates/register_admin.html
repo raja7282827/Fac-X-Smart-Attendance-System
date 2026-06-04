@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Face Registration</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #8E2DE2, #4A00E0);
+            font-family: 'Poppins', sans-serif;
+            color: white;
+        }
+
+        .card {
+            width: 500px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #00c6ff;
+            border: none;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #0072ff;
+            color: white;
+        }
+
+        video {
+            width: 100%;
+            border-radius: 12px;
+            transform: scaleX(-1);
+            background: #000;
+            margin-bottom: 15px;
+        }
+
+        #progress {
+            margin-top: 15px;
+            font-weight: bold;
+            color: #ffeb3b;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h2>🛡️ Master Admin Registration</h2>
+        <p>Logged in as: <b>{{ email }}</b></p>
+        <p style="font-size:13px; opacity:0.8;">Please capture your face to establish Admin authority over the Kiosk.
+        </p>
+
+        <div id="step-1">
+            <button onclick="startCamera()">Turn On Camera</button>
+            <br><br>
+            <a href="/" style="color:#ffd369;font-size:14px;">⬅ Dashboard</a>
+        </div>
+
+        <div id="step-2" style="display:none;">
+            <video id="videoElement" autoplay playsinline></video>
+            <button id="captureBtn" onclick="startCapture()">Start Face Capture (0/20)</button>
+            <div id="progress"></div>
+            <canvas id="canvasElement" style="display:none;" width="640" height="480"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('videoElement');
+        const canvas = document.getElementById('canvasElement');
+        const ctx = canvas.getContext('2d');
+        const progress = document.getElementById('progress');
+        const captureBtn = document.getElementById('captureBtn');
+
+        let streamState = null;
+        let capturingInterval = null;
+
+        async function startCamera() {
+            document.getElementById('step-1').style.display = "none";
+            document.getElementById('step-2').style.display = "block";
+
+            try {
+                streamState = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = streamState;
+            } catch (err) {
+                alert("Camera error: " + err);
+            }
+        }
+
+        function stopCamera() {
+            if (streamState) {
+                streamState.getTracks().forEach(track => track.stop());
+            }
+        }
+
+        function startCapture() {
+            captureBtn.disabled = true;
+            captureBtn.innerText = "Capturing, please hold still...";
+
+            capturingInterval = setInterval(async () => {
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                let dataURL = canvas.toDataURL('image/jpeg', 0.8);
+
+                const req = await fetch('/api/register_admin_frame', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: dataURL })
+                });
+                const res = await req.json();
+
+                if (res.status === 'progress') {
+                    progress.innerText = `Captured Faces: ${res.count}/20`;
+                } else if (res.status === 'complete') {
+                    clearInterval(capturingInterval);
+                    progress.innerText = "Admin Registration Complete!";
+                    stopCamera();
+                    setTimeout(() => { window.location.href = "/"; }, 1500);
+                } else if (res.status === 'error') {
+                    progress.innerText = "Error: " + res.message;
+                }
+            }, 500);
+        }
+    </script>
+</body>
+
+</html>

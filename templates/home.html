@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance System</title>
+
+    <!-- ✅ Correct Flask CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- 🌙 Dark Mode Toggle -->
+    <div class="toggle-container">
+        <button id="themeToggle">🌙</button>
+    </div>
+
+    <div class="container">
+        <h1>🎓 Smart Attendance System</h1>
+        <h3 style="text-align:center; font-weight:300; margin-bottom:20px;">Welcome, {{ name }}</h3>
+        <p class="subtitle">Face Recognition Based Attendance</p>
+
+        <!-- 📊 Stats -->
+        <div class="stats" style="grid-template-columns: repeat(2, 1fr);">
+            <div class="card">
+                <h2>{{ total_students }}</h2>
+                <p>Total Registered Students</p>
+            </div>
+            <div class="card">
+                <h2>{{ present_today }}</h2>
+                <p>Present in Campus Today</p>
+            </div>
+        </div>
+
+        <div class="actions">
+            <a href="/register" class="btn ripple">➕ Register Student</a>
+            <a href="/attendance" class="btn ripple">📷 Take Attendance</a>
+            <a href="/attendance_table" class="btn ripple">📊 View Table</a>
+            <a href="/logout" class="btn ripple" style="background:#ff4b2b;color:white;margin-top:10px;">🚪 Logout</a>
+        </div>
+
+        <footer>
+            <p>© 2026</p>
+        </footer>
+    </div>
+
+    <!-- ✅ JS -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+
+</html>

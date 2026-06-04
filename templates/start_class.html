@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Start Class Session</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1f4037, #99f2c8);
+            font-family: 'Poppins', sans-serif;
+            color: white;
+        }
+
+        .card {
+            width: 500px;
+            padding: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 15px 25px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #00c6ff;
+            border: none;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+            color: white;
+        }
+
+        button:hover {
+            background: #0072ff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h2>👨‍🏫 Inititate Class Session</h2>
+        <p style="font-size:13px; opacity:0.8;">Teachers must fill this out before handing the Kiosk over to the
+            students.</p>
+
+        <form method="POST" action="/attendance">
+            <input type="text" name="subject_name" placeholder="Subject Name (e.g. Mathematics)" required>
+            <input type="text" name="subject_code" placeholder="Subject Code (e.g. MAT101)" required>
+            <input type="text" name="teacher_name" placeholder="Teacher Full Name" required>
+            <button type="submit">Start Attendance Camera</button>
+        </form>
+        <br>
+        <a href="/" style="color:#ffd369;font-size:14px;">⬅ Cancel</a>
+    </div>
+</body>
+
+</html>
